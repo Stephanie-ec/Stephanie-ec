@@ -1,0 +1,36 @@
+name: Actualizar perfil
+
+on:
+  schedule:
+    - cron: "17 11 * * 1" # lunes, 6:17 a. m. en Lima
+  workflow_dispatch:
+
+permissions:
+  contents: write # lo único que necesita: guardar el README
+
+concurrency:
+  group: actualizar-perfil
+
+jobs:
+  actividad:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Buscar los repositorios con actividad más reciente
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/actualizar_actividad.py
+
+      - name: Guardar solo si algo cambió
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "Sin cambios: no se hace commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          git commit -m "Actualizar actividad reciente"
+          git push
